@@ -11,6 +11,7 @@ import matplotlib.pyplot as plt
 from fuzzy_engine import INPUT, RULES, DISCLAIMER, hitung, saran, teks_rule
 from grafik import fig_input, fig_output, WARNA
 from validasi import evaluasi
+from suara import baca_suara
 
 DB = "riwayat.db"
 
@@ -333,6 +334,15 @@ div[data-baseweb="slider"] > div > div > div:nth-child(2) {
     background-color: var(--emerald) !important;
 }
 
+.stElementContainer:has(audio[data-testid="stAudio"]) {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    overflow: hidden !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+}
+
 @media (max-width: 768px) {
     .hero-title { font-size: 2.3rem; }
     .hide-mobile { display: none; }
@@ -386,8 +396,11 @@ with tab1:
             istirahat = st.slider("Berapa jam sejak istirahat terakhir?", 0.0, 6.0, 1.0, 0.25)
 
             st.markdown(f'<div class="input-icon-row">{ikon("clock", 16, "#059669")}<span>Jam Operasional</span></div>', unsafe_allow_html=True)
+
             waktu = st.slider("Pukul berapa sekarang? (14.5 = pukul 14.30)", 0.0, 23.5, 12.0, 0.5)
 
+        suara_aktif = st.toggle("Aktifkan suara peringatan", value=True,
+                                help="Bunyi berbeda untuk tiap kategori saat hasil berubah. Jika tidak terdengar, klik tombol play pada pemutar suara.")
         nilai = {"tidur": tidur, "kerja": kerja, "istirahat": istirahat, "waktu": waktu}
         hasil = hitung(tidur, kerja, istirahat, waktu)
         skor = hasil["skor"]
@@ -447,6 +460,18 @@ with tab1:
             </div>
         </div>
         """, unsafe_allow_html=True)
+
+        if "kategori_terakhir" not in st.session_state:
+            st.session_state["kategori_terakhir"] = kat      # pemuatan pertama: browser memblokir suara
+        if "suara_aktif_terakhir" not in st.session_state:
+            st.session_state["suara_aktif_terakhir"] = suara_aktif
+        baru_dinyalakan = suara_aktif and not st.session_state["suara_aktif_terakhir"]
+        berubah = (st.session_state["kategori_terakhir"] != kat) or baru_dinyalakan
+        st.session_state["kategori_terakhir"] = kat
+        st.session_state["suara_aktif_terakhir"] = suara_aktif
+        audio = baca_suara(kat)
+        if suara_aktif and audio:
+            st.audio(audio, format="audio/wav", autoplay=berubah)
 
         aman_w = max(0.0, min(100.0, 100.0 - skor))
         risiko_w = max(0.0, min(100.0, float(skor)))

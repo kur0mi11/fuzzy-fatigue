@@ -4,3 +4,4 @@ __pycache__/
 riwayat.db
 grafik_laporan/
 hasil_uji_skenario.csv
+.streamlit_home/
